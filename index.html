@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Kata Practice Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+        }
+
+        .kata-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .kata-selector select,
+        .kata-selector button {
+            padding: 10px 15px;
+            background: #2d2d2d;
+            border: 1px solid #444;
+            color: #e0e0e0;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .kata-selector select:focus,
+        .kata-selector button:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        .kata-selector button:hover {
+            background: #3d3d3d;
+            cursor: pointer;
+        }
+
+        .session-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #252525;
+            border-radius: 5px;
+        }
+
+        .timer {
+            font-size: 18px;
+            font-weight: bold;
+            color: #10b981;
+        }
+
+        .timer.warning {
+            color: #f59e0b;
+        }
+
+        .timer.danger {
+            color: #ef4444;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            height: 70vh;
+        }
+
+        .reference-panel,
+        .practice-panel {
+            background: #1e1e1e;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .panel-header {
+            background: #2d2d2d;
+            padding: 12px 20px;
+            font-weight: bold;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .language-badge {
+            background: #6366f1;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: normal;
+        }
+
+        .code-content {
+            padding: 20px;
+            height: calc(100% - 60px);
+            overflow-y: auto;
+            font-size: 14px;
+        }
+
+        .reference-code {
+            white-space: pre-wrap;
+            color: #e0e0e0;
+            background: transparent;
+            border: none;
+            resize: none;
+            width: 100%;
+            height: 100%;
+            outline: none;
+            font-family: inherit;
+            font-size: inherit;
+            line-height: inherit;
+        }
+
+        .practice-area {
+            width: 100%;
+            height: 100%;
+            background: #1e1e1e;
+            color: #e0e0e0;
+            border: none;
+            outline: none;
+            padding: 20px;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: inherit;
+            resize: none;
+        }
+
+        .practice-area:focus {
+            background: #252525;
+        }
+
+        .kata-info {
+            background: #252525;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kata-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #6366f1;
+            margin-bottom: 5px;
+        }
+
+        .kata-description {
+            color: #a0a0a0;
+            margin-bottom: 10px;
+        }
+
+        .kata-meta {
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #6366f1);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .meditation-zone {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #444;
+            display: none;
+        }
+
+        .meditation-zone.active {
+            display: block;
+        }
+
+        .meditation-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #e0e0e0;
+            outline: none;
+            font-family: inherit;
+            font-size: 12px;
+            padding: 5px;
+            border-bottom: 1px solid #444;
+        }
+
+        .meditation-input::placeholder {
+            color: #666;
+        }
+
+        .stats-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1e1e1e;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 30px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .stats-overlay.active {
+            display: block;
+        }
+
+        .hotkeys {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-size: 11px;
+            color: #666;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto;
+                height: auto;
+            }
+            
+            .reference-panel,
+            .practice-panel {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Code Kata Practice Tool</h1>
+            <p>Meditative coding practice through master implementations</p>
+        </div>
+
+        <div class="kata-selector">
+            <select id="kata-select">
+                <option value="">Select a kata...</option>
+            </select>
+            <select id="language-select">
+                <option value="javascript">JavaScript</option>
+                <option value="python">Python</option>
+                <option value="c">C</option>
+            </select>
+            <button id="load-kata">Load Kata</button>
+            <button id="start-session">Start Session</button>
+            <button id="toggle-meditation">💭 Meditation</button>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+
+        <div class="session-controls">
+            <div class="timer" id="timer">25:00</div>
+            <div class="session-info">
+                <span id="session-type">Pomodoro Session</span>
+                <span id="completion-rate">0% Complete</span>
+            </div>
+        </div>
+
+        <div class="kata-info" id="kata-info" style="display: none;">
+            <div class="kata-title" id="kata-title"></div>
+            <div class="kata-description" id="kata-description"></div>
+            <div class="kata-meta">
+                <span>Complexity: <span id="kata-complexity"></span>/5</span>
+                <span>Category: <span id="kata-category"></span></span>
+                <span>Estimated: <span id="kata-time"></span></span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="reference-panel">
+                <div class="panel-header">
+                    Reference Implementation
+                    <span class="language-badge" id="ref-language">JavaScript</span>
+                </div>
+                <div class="code-content">
+                    <textarea class="reference-code" id="reference-code" readonly placeholder="Load a kata to see the reference implementation..."></textarea>
+                </div>
+            </div>
+
+            <div class="practice-panel">
+                <div class="panel-header">
+                    Practice Area
+                    <span id="typing-speed">0 WPM</span>
+                </div>
+                <div class="code-content">
+                    <textarea class="practice-area" id="practice-area" placeholder="Start typing the reference code here..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="meditation-zone" id="meditation-zone">
+        <div style="margin-bottom: 10px; font-size: 12px; color: #888;">Meditation Notes</div>
+        <input type="text" class="meditation-input" id="meditation-input" placeholder="Thoughts, insights, patterns noticed...">
+    </div>
+
+    <div class="stats-overlay" id="stats-overlay">
+        <h3>Session Complete</h3>
+        <div id="session-stats"></div>
+        <button onclick="closeStats()" style="margin-top: 15px; padding: 8px 16px;">Continue</button>
+    </div>
+
+    <div class="hotkeys">
+        <div><kbd>Ctrl+M</kbd> Toggle meditation notes</div>
+        <div><kbd>Ctrl+R</kbd> Reset practice area</div>
+        <div><kbd>Esc</kbd> Pause/Resume timer</div>
+    </div>
+
+    <script>
+        // Embedded Kata Library - Local-first data
+        const KATA_LIBRARY = {
+          "hello-world": {
+            name: "Hello World",
+            category: "fundamentals",
+            complexity: 1,
+            description: "Basic function definition and string output",
+            estimated_time: "5 minutes",
+            practice_elements: ["Function definition", "String literals", "Return statements"],
+            languages: {
+              javascript: { reference_code: `function helloWorld() {\n    return "Hello, World!";\n}\n\nconsole.log(helloWorld());` },
+              python: { reference_code: `def hello_world():\n    return "Hello, World!"\n\nprint(hello_world())` },
+              c: { reference_code: `#include <stdio.h>\n\nint main() {\n    printf("Hello, World!\\n");\n    return 0;\n}` }
+            }
+          },
+          "variable-assignment": {
+            name: "Variable Assignment",
+            category: "fundamentals",
+            complexity: 1,
+            description: "Basic variable declaration and assignment patterns",
+            estimated_time: "5-8 minutes",
+            practice_elements: ["Variable declaration", "Type inference", "Assignment operators"],
+            languages: {
+              javascript: { reference_code: `let name = "Alice";\nconst age = 30;\nvar isActive = true;\n\nlet x = 10;\nlet y = 20;\nlet sum = x + y;\n\nconsole.log(\`\${name} is \${age} years old\`);\nconsole.log(\`Sum: \${sum}\`);` },
+              python: { reference_code: `name = "Alice"\nage = 30\nis_active = True\n\nx = 10\ny = 20\nsum_result = x + y\n\nprint(f"{name} is {age} years old")\nprint(f"Sum: {sum_result}")` },
+              c: { reference_code: `#include <stdio.h>\n#include <stdbool.h>\n\nint main() {\n    char name[] = "Alice";\n    int age = 30;\n    bool is_active = true;\n    \n    int x = 10;\n    int y = 20;\n    int sum = x + y;\n    \n    printf("%s is %d years old\\n", name, age);\n    printf("Sum: %d\\n", sum);\n    \n    return 0;\n}` }
+            }
+          },
+          "basic-loops": {
+            name: "Basic Loop Patterns",
+            category: "fundamentals", 
+            complexity: 1,
+            description: "For and while loop fundamentals",
+            estimated_time: "8-10 minutes",
+            practice_elements: ["For loops", "While loops", "Loop counters", "Array iteration"],
+            languages: {
+              javascript: { reference_code: `// For loop\nfor (let i = 0; i < 5; i++) {\n    console.log(\`Count: \${i}\`);\n}\n\n// While loop\nlet count = 0;\nwhile (count < 3) {\n    console.log(\`While: \${count}\`);\n    count++;\n}\n\n// Array iteration\nconst fruits = ["apple", "banana", "orange"];\nfor (const fruit of fruits) {\n    console.log(fruit);\n}` },
+              python: { reference_code: `# For loop with range\nfor i in range(5):\n    print(f"Count: {i}")\n\n# While loop\ncount = 0\nwhile count < 3:\n    print(f"While: {count}")\n    count += 1\n\n# List iteration\nfruits = ["apple", "banana", "orange"]\nfor fruit in fruits:\n    print(fruit)` },
+              c: { reference_code: `#include <stdio.h>\n\nint main() {\n    // For loop\n    for (int i = 0; i < 5; i++) {\n        printf("Count: %d\\n", i);\n    }\n    \n    // While loop\n    int count = 0;\n    while (count < 3) {\n        printf("While: %d\\n", count);\n        count++;\n    }\n    \n    // Array iteration\n    char* fruits[] = {"apple", "banana", "orange"};\n    int size = sizeof(fruits) / sizeof(fruits[0]);\n    \n    for (int i = 0; i < size; i++) {\n        printf("%s\\n", fruits[i]);\n    }\n    \n    return 0;\n}` }
+            }
+          },
+          "conditional-logic": {
+            name: "Conditional Logic",
+            category: "control_structures",
+            complexity: 2,
+            description: "If-else statements and logical operators",
+            estimated_time: "10-12 minutes",
+            practice_elements: ["If statements", "Logical operators", "Nested conditions", "Switch statements"],
+            languages: {
+              javascript: { reference_code: `function checkGrade(score) {\n    if (score >= 90) {\n        return "A";\n    } else if (score >= 80) {\n        return "B";\n    } else if (score >= 70) {\n        return "C";\n    } else if (score >= 60) {\n        return "D";\n    } else {\n        return "F";\n    }\n}\n\nfunction checkAccess(age, hasPermission) {\n    if (age >= 18 && hasPermission) {\n        return "Access granted";\n    } else if (age < 18) {\n        return "Too young";\n    } else {\n        return "Permission required";\n    }\n}\n\n// Switch statement\nfunction getDayType(day) {\n    switch (day.toLowerCase()) {\n        case 'monday':\n        case 'tuesday':\n        case 'wednesday':\n        case 'thursday':\n        case 'friday':\n            return 'weekday';\n        case 'saturday':\n        case 'sunday':\n            return 'weekend';\n        default:\n            return 'invalid day';\n    }\n}` },
+              python: { reference_code: `def check_grade(score):\n    if score >= 90:\n        return "A"\n    elif score >= 80:\n        return "B"\n    elif score >= 70:\n        return "C"\n    elif score >= 60:\n        return "D"\n    else:\n        return "F"\n\ndef check_access(age, has_permission):\n    if age >= 18 and has_permission:\n        return "Access granted"\n    elif age < 18:\n        return "Too young"\n    else:\n        return "Permission required"\n\n# Match statement (Python 3.10+)\ndef get_day_type(day):\n    match day.lower():\n        case 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday':\n            return 'weekday'\n        case 'saturday' | 'sunday':\n            return 'weekend'\n        case _:\n            return 'invalid day'` },
+              c: { reference_code: `#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nchar check_grade(int score) {\n    if (score >= 90) {\n        return 'A';\n    } else if (score >= 80) {\n        return 'B';\n    } else if (score >= 70) {\n        return 'C';\n    } else if (score >= 60) {\n        return 'D';\n    } else {\n        return 'F';\n    }\n}\n\nconst char* check_access(int age, int has_permission) {\n    if (age >= 18 && has_permission) {\n        return "Access granted";\n    } else if (age < 18) {\n        return "Too young";\n    } else {\n        return "Permission required";\n    }\n}` }
+            }
+          },
+          "linked-list": {
+            name: "Linked List Node Operations",
+            category: "data_structures",
+            complexity: 2,
+            description: "Fundamental linked list implementation focusing on node traversal and basic operations",
+            estimated_time: "15-20 minutes",
+            practice_elements: ["Class/struct definitions", "Object instantiation", "Pointer/reference manipulation", "Loop constructs", "Method chaining"],
+            languages: {
+              javascript: { reference_code: `class ListNode {\n    constructor(val = 0, next = null) {\n        this.val = val;\n        this.next = next;\n    }\n    \n    append(val) {\n        let current = this;\n        while (current.next) {\n            current = current.next;\n        }\n        current.next = new ListNode(val);\n    }\n    \n    prepend(val) {\n        const newNode = new ListNode(val);\n        newNode.next = this;\n        return newNode;\n    }\n    \n    find(val) {\n        let current = this;\n        while (current) {\n            if (current.val === val) {\n                return current;\n            }\n            current = current.next;\n        }\n        return null;\n    }\n    \n    display() {\n        const result = [];\n        let current = this;\n        while (current) {\n            result.push(current.val);\n            current = current.next;\n        }\n        return result;\n    }\n}\n\n// Test the implementation\nlet head = new ListNode(1);\nhead.append(2);\nhead.append(3);\nconsole.log(head.display()); // [1, 2, 3]\n\nhead = head.prepend(0);\nconsole.log(head.display()); // [0, 1, 2, 3]\n\nconst found = head.find(2);\nconsole.log(found ? found.val : "Not found"); // 2` },
+              python: { reference_code: `class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n    \n    def append(self, val):\n        current = self\n        while current.next:\n            current = current.next\n        current.next = ListNode(val)\n    \n    def prepend(self, val):\n        new_node = ListNode(val)\n        new_node.next = self\n        return new_node\n    \n    def find(self, val):\n        current = self\n        while current:\n            if current.val == val:\n                return current\n            current = current.next\n        return None\n    \n    def display(self):\n        result = []\n        current = self\n        while current:\n            result.append(current.val)\n            current = current.next\n        return result\n\n# Test the implementation\nhead = ListNode(1)\nhead.append(2)\nhead.append(3)\nprint(head.display())  # [1, 2, 3]\n\nhead = head.prepend(0)\nprint(head.display())  # [0, 1, 2, 3]\n\nfound = head.find(2)\nprint(found.val if found else "Not found")  # 2` },
+              c: { reference_code: `#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct ListNode {\n    int val;\n    struct ListNode* next;\n} ListNode;\n\nListNode* create_node(int val) {\n    ListNode* node = (ListNode*)malloc(sizeof(ListNode));\n    node->val = val;\n    node->next = NULL;\n    return node;\n}\n\nvoid append(ListNode* head, int val) {\n    ListNode* current = head;\n    while (current->next != NULL) {\n        current = current->next;\n    }\n    current->next = create_node(val);\n}\n\nListNode* prepend(ListNode* head, int val) {\n    ListNode* new_node = create_node(val);\n    new_node->next = head;\n    return new_node;\n}\n\nListNode* find(ListNode* head, int val) {\n    ListNode* current = head;\n    while (current != NULL) {\n        if (current->val == val) {\n            return current;\n        }\n        current = current->next;\n    }\n    return NULL;\n}\n\nvoid display(ListNode* head) {\n    ListNode* current = head;\n    printf("[");\n    while (current != NULL) {\n        printf("%d", current->val);\n        if (current->next != NULL) {\n            printf(", ");\n        }\n        current = current->next;\n    }\n    printf("]\\n");\n}\n\nint main() {\n    ListNode* head = create_node(1);\n    append(head, 2);\n    append(head, 3);\n    display(head); // [1, 2, 3]\n    \n    head = prepend(head, 0);\n    display(head); // [0, 1, 2, 3]\n    \n    ListNode* found = find(head, 2);\n    if (found) {\n        printf("Found: %d\\n", found->val);\n    }\n    \n    return 0;\n}` }
+            }
+          },
+          "bubble-sort": {
+            name: "Bubble Sort",
+            category: "algorithms",
+            complexity: 3,
+            description: "Simple comparison-based sorting algorithm",
+            estimated_time: "15-18 minutes",
+            practice_elements: ["Nested loops", "Array swapping", "Comparison operators", "Algorithm optimization"],
+            languages: {
+              javascript: { reference_code: `function bubbleSort(arr) {\n    const n = arr.length;\n    const result = [...arr]; // Create a copy\n    \n    for (let i = 0; i < n - 1; i++) {\n        let swapped = false;\n        \n        for (let j = 0; j < n - i - 1; j++) {\n            if (result[j] > result[j + 1]) {\n                // Swap elements\n                [result[j], result[j + 1]] = [result[j + 1], result[j]];\n                swapped = true;\n            }\n        }\n        \n        // If no swapping occurred, array is sorted\n        if (!swapped) {\n            break;\n        }\n    }\n    \n    return result;\n}\n\n// Test the function\nconst testArray = [64, 34, 25, 12, 22, 11, 90];\nconsole.log("Original:", testArray);\nconsole.log("Sorted:", bubbleSort(testArray));` },
+              python: { reference_code: `def bubble_sort(arr):\n    n = len(arr)\n    result = arr.copy()  # Create a copy\n    \n    for i in range(n - 1):\n        swapped = False\n        \n        for j in range(n - i - 1):\n            if result[j] > result[j + 1]:\n                # Swap elements\n                result[j], result[j + 1] = result[j + 1], result[j]\n                swapped = True\n        \n        # If no swapping occurred, array is sorted\n        if not swapped:\n            break\n    \n    return result\n\n# Test the function\ntest_array = [64, 34, 25, 12, 22, 11, 90]\nprint("Original:", test_array)\nprint("Sorted:", bubble_sort(test_array))` },
+              c: { reference_code: `#include <stdio.h>\n#include <stdbool.h>\n\nvoid bubble_sort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        bool swapped = false;\n        \n        for (int j = 0; j < n - i - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                // Swap elements\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n                swapped = true;\n            }\n        }\n        \n        // If no swapping occurred, array is sorted\n        if (!swapped) {\n            break;\n        }\n    }\n}\n\nvoid print_array(int arr[], int size) {\n    for (int i = 0; i < size; i++) {\n        printf("%d ", arr[i]);\n    }\n    printf("\\n");\n}\n\nint main() {\n    int arr[] = {64, 34, 25, 12, 22, 11, 90};\n    int n = sizeof(arr) / sizeof(arr[0]);\n    \n    printf("Original array: ");\n    print_array(arr, n);\n    \n    bubble_sort(arr, n);\n    \n    printf("Sorted array: ");\n    print_array(arr, n);\n    \n    return 0;\n}` }
+            }
+          },
+          "quicksort": {
+            name: "Quicksort Implementation",
+            category: "algorithms",
+            complexity: 3,
+            description: "Classic divide-and-conquer sorting algorithm",
+            estimated_time: "18-22 minutes",
+            practice_elements: ["Recursive function calls", "Conditional logic", "Array operations"],
+            languages: {
+              javascript: { reference_code: `function quicksort(arr) {\n    if (arr.length <= 1) return arr;\n    \n    const pivot = arr[Math.floor(arr.length / 2)];\n    const left = arr.filter(x => x < pivot);\n    const middle = arr.filter(x => x === pivot);\n    const right = arr.filter(x => x > pivot);\n    \n    return [...quicksort(left), ...middle, ...quicksort(right)];\n}\n\nconst testArray = [3, 6, 8, 10, 1, 2, 1];\nconsole.log("Sorted:", quicksort(testArray));` },
+              python: { reference_code: `def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    \n    pivot = arr[len(arr) // 2]\n    left = [x for x in arr if x < pivot]\n    middle = [x for x in arr if x == pivot]\n    right = [x for x in arr if x > pivot]\n    \n    return quicksort(left) + middle + quicksort(right)\n\ntest_array = [3, 6, 8, 10, 1, 2, 1]\nprint("Sorted:", quicksort(test_array))` },
+              c: { reference_code: `#include <stdio.h>\n\nvoid quicksort(int arr[], int low, int high) {\n    if (low < high) {\n        int pi = partition(arr, low, high);\n        quicksort(arr, low, pi - 1);\n        quicksort(arr, pi + 1, high);\n    }\n}\n\nint partition(int arr[], int low, int high) {\n    int pivot = arr[high];\n    int i = (low - 1);\n    \n    for (int j = low; j <= high - 1; j++) {\n        if (arr[j] < pivot) {\n            i++;\n            swap(&arr[i], &arr[j]);\n        }\n    }\n    swap(&arr[i + 1], &arr[high]);\n    return (i + 1);\n}\n\nvoid swap(int* a, int* b) {\n    int t = *a;\n    *a = *b;\n    *b = t;\n}` }
+            }
+          },
+          "observer-pattern": {
+            name: "Observer Pattern Implementation",
+            category: "design_patterns",
+            complexity: 4,
+            description: "Classic behavioral pattern for one-to-many dependency relationships",
+            estimated_time: "22-28 minutes",
+            practice_elements: ["Interface definitions", "Event handling", "Callback patterns"],
+            languages: {
+              javascript: { reference_code: `class Subject {\n    constructor() {\n        this.observers = [];\n        this.state = null;\n    }\n    \n    attach(observer) {\n        if (typeof observer.update === 'function') {\n            this.observers.push(observer);\n        } else {\n            throw new Error('Observer must have an update method');\n        }\n    }\n    \n    detach(observer) {\n        this.observers = this.observers.filter(obs => obs !== observer);\n    }\n    \n    setState(newState) {\n        this.state = newState;\n        this.notify();\n    }\n    \n    notify() {\n        this.observers.forEach(observer => {\n            observer.update(this.state);\n        });\n    }\n}\n\nclass ConcreteObserver {\n    constructor(name) {\n        this.name = name;\n    }\n    \n    update(state) {\n        console.log(\`\${this.name} received: \${state}\`);\n    }\n}` },
+              python: { reference_code: `class Subject:\n    def __init__(self):\n        self._observers = []\n        self._state = None\n    \n    def attach(self, observer):\n        if hasattr(observer, 'update') and callable(observer.update):\n            self._observers.append(observer)\n        else:\n            raise ValueError("Observer must have an update method")\n    \n    def detach(self, observer):\n        try:\n            self._observers.remove(observer)\n        except ValueError:\n            pass\n    \n    def set_state(self, new_state):\n        self._state = new_state\n        self.notify()\n    \n    def notify(self):\n        for observer in self._observers:\n            observer.update(self._state)\n\nclass ConcreteObserver:\n    def __init__(self, name):\n        self.name = name\n    \n    def update(self, state):\n        print(f"{self.name} received: {state}")` },
+              c: { reference_code: `#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\ntypedef struct Observer Observer;\ntypedef struct Subject Subject;\n\nstruct Observer {\n    char name[50];\n    void (*update)(Observer* self, int state);\n    struct Observer* next;\n};\n\nstruct Subject {\n    Observer* observers;\n    int state;\n};\n\nvoid attach_observer(Subject* subject, Observer* observer) {\n    observer->next = subject->observers;\n    subject->observers = observer;\n}\n\nvoid notify_observers(Subject* subject) {\n    Observer* current = subject->observers;\n    while (current) {\n        current->update(current, subject->state);\n        current = current->next;\n    }\n}\n\nvoid concrete_update(Observer* self, int state) {\n    printf("%s received: %d\\n", self->name, state);\n}` }
+            }
+          }
+        };
+
+        class KataTool {
+            constructor() {
+                this.currentKata = null;
+                this.currentLanguage = 'javascript';
+                this.sessionStartTime = null;
+                this.sessionDuration = 25 * 60 * 1000; // 25 minutes in milliseconds
+                this.timerInterval = null;
+                this.isPaused = false;
+                this.typingStartTime = null;
+                this.charactersTyped = 0;
+                this.meditationNotes = [];
+                this.sessionHistory = [];
+                
+                this.initializeUI();
+                this.bindEvents();
+                this.loadKataList();
+            }
+
+            initializeUI() {
+                // Initialize UI components
+                this.elements = {
+                    kataSelect: document.getElementById('kata-select'),
+                    languageSelect: document.getElementById('language-select'),
+                    loadButton: document.getElementById('load-kata'),
+                    startButton: document.getElementById('start-session'),
+                    meditationButton: document.getElementById('toggle-meditation'),
+                    timer: document.getElementById('timer'),
+                    progress: document.getElementById('progress'),
+                    kataInfo: document.getElementById('kata-info'),
+                    kataTitle: document.getElementById('kata-title'),
+                    kataDescription: document.getElementById('kata-description'),
+                    kataComplexity: document.getElementById('kata-complexity'),
+                    kataCategory: document.getElementById('kata-category'),
+                    kataTime: document.getElementById('kata-time'),
+                    referenceCode: document.getElementById('reference-code'),
+                    practiceArea: document.getElementById('practice-area'),
+                    refLanguage: document.getElementById('ref-language'),
+                    typingSpeed: document.getElementById('typing-speed'),
+                    completionRate: document.getElementById('completion-rate'),
+                    meditationZone: document.getElementById('meditation-zone'),
+                    meditationInput: document.getElementById('meditation-input'),
+                    statsOverlay: document.getElementById('stats-overlay')
+                };
+            }
+
+            bindEvents() {
+                this.elements.loadButton.addEventListener('click', () => this.loadKata());
+                this.elements.startButton.addEventListener('click', () => this.startSession());
+                this.elements.meditationButton.addEventListener('click', () => this.toggleMeditation());
+                this.elements.practiceArea.addEventListener('input', () => this.handleTyping());
+                this.elements.practiceArea.addEventListener('focus', () => this.startTypingTimer());
+                this.elements.meditationInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        this.saveMeditationNote();
+                    }
+                });
+
+                // Handle tab indentation in practice area
+                this.elements.practiceArea.addEventListener('keydown', (e) => {
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        const start = e.target.selectionStart;
+                        const end = e.target.selectionEnd;
+                        const value = e.target.value;
+                        
+                        if (e.shiftKey) {
+                            // Shift+Tab: Remove indentation
+                            const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                            const lineEnd = value.indexOf('\n', start);
+                            const line = value.substring(lineStart, lineEnd === -1 ? value.length : lineEnd);
+                            
+                            if (line.startsWith('    ')) {
+                                e.target.value = value.substring(0, lineStart) + line.substring(4) + value.substring(lineEnd === -1 ? value.length : lineEnd);
+                                e.target.selectionStart = e.target.selectionEnd = start - 4;
+                            } else if (line.startsWith('\t')) {
+                                e.target.value = value.substring(0, lineStart) + line.substring(1) + value.substring(lineEnd === -1 ? value.length : lineEnd);
+                                e.target.selectionStart = e.target.selectionEnd = start - 1;
+                            }
+                        } else {
+                            // Tab: Add indentation
+                            e.target.value = value.substring(0, start) + '    ' + value.substring(end);
+                            e.target.selectionStart = e.target.selectionEnd = start + 4;
+                        }
+                        
+                        this.handleTyping(); // Update progress
+                    }
+                });
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === 'm') {
+                        e.preventDefault();
+                        this.toggleMeditation();
+                    }
+                    if (e.ctrlKey && e.key === 'r') {
+                        e.preventDefault();
+                        this.resetPracticeArea();
+                    }
+                    if (e.key === 'Escape') {
+                        this.toggleTimer();
+                    }
+                });
+            }
+
+            loadKataList() {
+                // Load from embedded kata library
+                const kataEntries = Object.entries(KATA_LIBRARY).map(([id, kata]) => ({
+                    id,
+                    name: kata.name,
+                    complexity: kata.complexity,
+                    category: kata.category
+                }));
+
+                // Sort by complexity, then by name
+                kataEntries.sort((a, b) => {
+                    if (a.complexity !== b.complexity) {
+                        return a.complexity - b.complexity;
+                    }
+                    return a.name.localeCompare(b.name);
+                });
+
+                this.elements.kataSelect.innerHTML = '<option value="">Select a kata...</option>';
+                
+                // Group by complexity level
+                let currentLevel = 0;
+                kataEntries.forEach(kata => {
+                    if (kata.complexity !== currentLevel) {
+                        currentLevel = kata.complexity;
+                        const optgroup = document.createElement('optgroup');
+                        optgroup.label = `Level ${currentLevel} - ${this.getLevelName(currentLevel)}`;
+                        this.elements.kataSelect.appendChild(optgroup);
+                    }
+                    
+                    const option = document.createElement('option');
+                    option.value = kata.id;
+                    option.textContent = `${kata.name} (${kata.category})`;
+                    this.elements.kataSelect.lastElementChild.appendChild(option);
+                });
+            }
+
+            getLevelName(level) {
+                const levelNames = {
+                    1: 'Fundamentals',
+                    2: 'Control Structures', 
+                    3: 'Algorithms',
+                    4: 'Design Patterns',
+                    5: 'Advanced'
+                };
+                return levelNames[level] || 'Advanced';
+            }
+
+            loadKata() {
+                const kataId = this.elements.kataSelect.value;
+                const language = this.elements.languageSelect.value;
+
+                if (!kataId) {
+                    alert('Please select a kata first');
+                    return;
+                }
+
+                // Load from embedded library
+                if (KATA_LIBRARY[kataId]) {
+                    this.currentKata = KATA_LIBRARY[kataId];
+                    this.currentLanguage = language;
+                    this.displayKata();
+                } else {
+                    alert(`Kata "${kataId}" not found in library`);
+                }
+            }
+
+            displayKata() {
+                if (!this.currentKata) return;
+
+                const languageData = this.currentKata.languages[this.currentLanguage];
+                if (!languageData) {
+                    alert(`${this.currentLanguage} implementation not available for this kata`);
+                    return;
+                }
+
+                // Display kata information
+                this.elements.kataTitle.textContent = this.currentKata.name;
+                this.elements.kataDescription.textContent = this.currentKata.description;
+                this.elements.kataComplexity.textContent = this.currentKata.complexity;
+                this.elements.kataCategory.textContent = this.currentKata.category;
+                this.elements.kataTime.textContent = this.currentKata.estimated_time;
+                this.elements.kataInfo.style.display = 'block';
+
+                // Display reference code
+                this.elements.referenceCode.value = languageData.reference_code;
+                this.elements.refLanguage.textContent = this.currentLanguage.charAt(0).toUpperCase() + 
+                                                      this.currentLanguage.slice(1);
+
+                // Clear practice area
+                this.elements.practiceArea.value = '';
+                this.resetProgress();
+            }
+
+            startSession() {
+                if (!this.currentKata) {
+                    alert('Please load a kata first');
+                    return;
+                }
+
+                this.sessionStartTime = Date.now();
+                this.isPaused = false;
+                this.startTimer();
+                this.elements.startButton.textContent = 'Session Active';
+                this.elements.startButton.disabled = true;
+            }
+
+            startTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+
+                this.timerInterval = setInterval(() => {
+                    if (!this.isPaused) {
+                        this.updateTimer();
+                    }
+                }, 1000);
+            }
+
+            updateTimer() {
+                const elapsed = Date.now() - this.sessionStartTime;
+                const remaining = Math.max(0, this.sessionDuration - elapsed);
+                
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                
+                this.elements.timer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Update timer color based on remaining time
+                const percentRemaining = remaining / this.sessionDuration;
+                if (percentRemaining < 0.1) {
+                    this.elements.timer.className = 'timer danger';
+                } else if (percentRemaining < 0.25) {
+                    this.elements.timer.className = 'timer warning';
+                } else {
+                    this.elements.timer.className = 'timer';
+                }
+
+                if (remaining === 0) {
+                    this.endSession();
+                }
+            }
+
+            toggleTimer() {
+                this.isPaused = !this.isPaused;
+                if (this.isPaused) {
+                    this.elements.timer.style.opacity = '0.5';
+                } else {
+                    this.elements.timer.style.opacity = '1';
+                }
+            }
+
+            startTypingTimer() {
+                if (!this.typingStartTime) {
+                    this.typingStartTime = Date.now();
+                }
+            }
+
+            handleTyping() {
+                if (!this.typingStartTime) {
+                    this.startTypingTimer();
+                }
+
+                const practiceText = this.elements.practiceArea.value;
+                const referenceText = this.elements.referenceCode.value;
+                
+                this.charactersTyped = practiceText.length;
+                this.updateProgress(practiceText, referenceText);
+                this.updateTypingSpeed();
+
+                // Check for completion
+                if (practiceText.trim() === referenceText.trim()) {
+                    this.completeKata();
+                }
+            }
+
+            updateProgress(practiceText, referenceText) {
+                const progress = Math.min((practiceText.length / referenceText.length) * 100, 100);
+                this.elements.progress.style.width = `${progress}%`;
+                this.elements.completionRate.textContent = `${Math.round(progress)}% Complete`;
+            }
+
+            updateTypingSpeed() {
+                if (!this.typingStartTime) return;
+
+                const elapsed = (Date.now() - this.typingStartTime) / 1000 / 60; // minutes
+                const words = this.charactersTyped / 5; // standard words per minute calculation
+                const wpm = Math.round(words / elapsed) || 0;
+                
+                this.elements.typingSpeed.textContent = `${wpm} WPM`;
+            }
+
+            resetProgress() {
+                this.elements.progress.style.width = '0%';
+                this.elements.completionRate.textContent = '0% Complete';
+                this.elements.typingSpeed.textContent = '0 WPM';
+                this.typingStartTime = null;
+                this.charactersTyped = 0;
+            }
+
+            resetPracticeArea() {
+                this.elements.practiceArea.value = '';
+                this.resetProgress();
+            }
+
+            toggleMeditation() {
+                const isActive = this.elements.meditationZone.classList.contains('active');
+                if (isActive) {
+                    this.elements.meditationZone.classList.remove('active');
+                } else {
+                    this.elements.meditationZone.classList.add('active');
+                    this.elements.meditationInput.focus();
+                }
+            }
+
+            saveMeditationNote() {
+                const note = this.elements.meditationInput.value.trim();
+                if (note) {
+                    this.meditationNotes.push({
+                        timestamp: Date.now(),
+                        note: note,
+                        kata: this.currentKata ? this.currentKata.name : 'Unknown'
+                    });
+                    this.elements.meditationInput.value = '';
+                    console.log('Meditation note saved:', note);
+                }
+            }
+
+            completeKata() {
+                const completionTime = Date.now() - (this.typingStartTime || this.sessionStartTime);
+                this.showCompletionStats(completionTime);
+            }
+
+            endSession() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+                
+                this.elements.startButton.textContent = 'Start Session';
+                this.elements.startButton.disabled = false;
+                this.elements.timer.textContent = '25:00';
+                this.elements.timer.className = 'timer';
+                
+                const sessionData = {
+                    kata: this.currentKata ? this.currentKata.name : 'Unknown',
+                    language: this.currentLanguage,
+                    duration: Date.now() - this.sessionStartTime,
+                    completed: this.elements.practiceArea.value.trim() === this.elements.referenceCode.value.trim(),
+                    meditationNotes: this.meditationNotes.length
+                };
+                
+                this.sessionHistory.push(sessionData);
+                this.showCompletionStats();
+            }
+
+            showCompletionStats(completionTime) {
+                const stats = document.getElementById('session-stats');
+                const elapsed = completionTime || (Date.now() - this.sessionStartTime);
+                const minutes = Math.floor(elapsed / 60000);
+                const seconds = Math.floor((elapsed % 60000) / 1000);
+                
+                stats.innerHTML = `
+                    <p><strong>Kata:</strong> ${this.currentKata ? this.currentKata.name : 'Unknown'}</p>
+                    <p><strong>Language:</strong> ${this.currentLanguage}</p>
+                    <p><strong>Time:</strong> ${minutes}m ${seconds}s</p>
+                    <p><strong>Typing Speed:</strong> ${this.elements.typingSpeed.textContent}</p>
+                    <p><strong>Completion:</strong> ${this.elements.completionRate.textContent}</p>
+                    <p><strong>Meditation Notes:</strong> ${this.meditationNotes.length}</p>
+                `;
+                
+                this.elements.statsOverlay.classList.add('active');
+            }
+        }
+
+        // Global functions for UI interaction
+        function closeStats() {
+            document.getElementById('stats-overlay').classList.remove('active');
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            window.kataTool = new KataTool();
+        });
+    </script>
+</body>
+</html>
